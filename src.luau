@@ -18,7 +18,7 @@ if existingUI then
     existingUI:Destroy()
 end
 
-local version = "5.0.27"
+local version = "5.0.28"
 local devbuild = false          
 local snipewebhook = getgenv().snipes
 local PROXY_URL = "https://discord-webhook.com/api/webhook/send"
@@ -5900,6 +5900,9 @@ afkSettingsGroupbox:AddToggle("autoClaimGroupToggle", {
 -- ============================================================
 --  16. MOB FARM TAB
 -- ============================================================
+-- Construction locals stay in this scope; callbacks retain their upvalues.
+-- Mobile compilers can otherwise exceed Luau's 200 active-local limit.
+do
 local AutoFarmMobsGroupbox = ui.Group(ui.subTabs.Farming, "Auto Farm Mobs")
 local FarmingStatsGroupbox = ui.panels.farming
 
@@ -6229,6 +6232,8 @@ ui.settings.stallToggle:AddSettings({ Width = 240 }):AddSlider("stallTimeoutSlid
         ResetFarmProgress(false)
     end
 })
+
+end -- Mob Farm UI construction scope
 
 -- PVP AREA HIGHLIGHTS
 -- Use replicated area IDs; proximity would include players in unrelated bases.
@@ -7260,4 +7265,3 @@ end
 getgenv().CeresHubUnload = getgenv().VantaUnload
 ui.InstallResponsiveUI()
 ui.FinishLoading()
-
