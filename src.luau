@@ -18,7 +18,7 @@ if existingUI then
     existingUI:Destroy()
 end
 
-local version = "5.0.28"
+local version = "5.0.29"
 local devbuild = false          
 local snipewebhook = getgenv().snipes
 local PROXY_URL = "https://discord-webhook.com/api/webhook/send"
@@ -44,7 +44,23 @@ local RemoteEvent = ReplicatedStorage.Paper.Remotes:WaitForChild("__remoteevent"
 local function LoadVerifiedDependency(name, url, expected)
     assert(crypt and type(crypt.hash) == "function", "Vanta needs SHA256 verification; no dependency was executed")
     local source = game:HttpGet(url)
-    assert(type(source) == "string" and crypt.hash(source, "SHA256"):lower() == expected,
+    assert(type(source) == "string", "Vanta dependency download failed: " .. name)
+    local digest
+    -- Executors differ in accepted algorithm spelling; some return nil instead
+    -- of throwing. Accept only a working SHA256 provider, verified by a known vector.
+    for _, algorithm in ipairs({ "sha256", "SHA256", "sha-256", "SHA-256" }) do
+        local checked, known = pcall(crypt.hash, "abc", algorithm)
+        if checked and type(known) == "string" and known:lower()
+            == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" then
+            local hashed, value = pcall(crypt.hash, source, algorithm)
+            if hashed and type(value) == "string" and #value == 64 and value:match("^%x+$") then
+                digest = value:lower()
+                break
+            end
+        end
+    end
+    assert(digest, "Vanta needs working SHA256 hashing; crypt.hash returned no valid digest for " .. name)
+    assert(digest == expected,
         "Vanta dependency changed or is unavailable: " .. name .. ". Review its source before updating the lock.")
     if name == "Library" then
         local first = assert(source:find("local OnlineFetchIcons, OnlineIcons =", 1, true))
